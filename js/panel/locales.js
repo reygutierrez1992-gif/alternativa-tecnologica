@@ -1,0 +1,28 @@
+/* PANEL · LOCALES DEL CLUB: editor, "Mi local", cambios pendientes y lista de locales. */
+function editor(l,adm,box,done){l=l||{id:'',nombre:'',categoria:'',descripcion:'',menu:[],novedades:'',descuento:'',condiciones:'',vigenteHasta:'',horario:'',direccion:'',telefono:'',imagen:'',activo:true};l.menu=l.menu||[];
+ box.innerHTML='<form class="card" id="lf"><h2 style="margin-top:0">'+esc(l.nombre||'Nuevo local')+'</h2>'+(adm?'<div class="g">'+fld('Nombre del local','nombre',l.nombre,'required')+'<label>Categoría<select name="categoria">'+['',...CATS].map(c=>'<option'+(c==l.categoria?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select></label></div>':'')
+ +imgField('im',l.imagen)+fld('Descripción de la imagen (texto alternativo, para personas que no pueden verla)','imagenAlt',l.imagenAlt||'','maxlength="150"')+permisoChk+'<label>Descripción<input name="descripcion" value="'+esc(l.descripcion)+'" maxlength="300"></label><div class="g">'+fld('Dirección','direccion',l.direccion)+fld('Teléfono / WhatsApp','telefono',l.telefono)+fld('Horario','horario',l.horario)+fld('Promoción o descuento (ej: 20% en la cuota)','descuento',l.descuento)+fld('Condiciones (ej: con credencial)','condiciones',l.condiciones)+'<label>Promoción válida hasta<input type="date" name="vigenteHasta" value="'+esc(l.vigenteHasta)+'"></label></div>'
+ +'<h2>Menú y precios (hasta 6)</h2><div id="mr">'+(l.menu.length?l.menu:[null]).map(mrow).join('')+'</div><p><button type="button" class="btn sec" id="am">Agregar plato</button></p><label>Novedades<textarea name="novedades" maxlength="800">'+esc(l.novedades)+'</textarea></label>'
+ +(adm?'<p><label><input type="checkbox" name="activo" style="width:auto"'+(l.activo!==false?' checked':'')+'> Visible en la página</label></p>':'')+'<p><button class="btn">'+(ME.perms.directo?'Publicar':'Enviar para aprobación')+'</button></p><div class="msg" id="lm"></div></form>';
+ prevHook('im');$('#am').onclick=()=>{if(document.querySelectorAll('.mrow').length<6)$('#mr').insertAdjacentHTML('beforeend',mrow())};
+ $('#lf').onsubmit=async ev=>{ev.preventDefault();const m=$('#lm');m.className='msg';m.textContent='Enviando…';
+  try{const f=new FormData(ev.target),c={};for(const[k,v]of f.entries())c[k]=v;if(adm)c.activo=f.has('activo');c.permisoImagen=f.has('permisoImagen');
+   c.menu=[...document.querySelectorAll('.mrow')].map(r=>({n:r.querySelector('.n').value,p:r.querySelector('.p').value,d:r.querySelector('.d').value,a:r.querySelector('.a').checked}));
+   const fi=$('#im').files[0];if(fi)c.imagenData=await img2data(fi);const rr=await api('/propose',{localId:l.id,cambios:c});
+   m.className='msg ok';m.textContent=rr.aplicado?'Publicado. La página se actualiza en 1 o 2 minutos.':'Enviado. Queda pendiente de aprobación.';if(done)setTimeout(done,1400)}catch(e){msgE(m,e)}}}
+async function mio(){const box=$('#sc'),[d,pe]=await Promise.all([api('/datos'),api('/pending')]),l=d.locales.find(x=>x.id==ME.local);CATS=d.categorias||CATS;
+ if(!l){box.innerHTML='<p class="msg err">Tu usuario no tiene un local asignado. Avisale al administrador.</p>';return}
+ let st=pe.pendientes.length?'<p class="msg">Tenés cambios enviados esperando aprobación.</p>':'';
+ if(pe.ultimo)st+='<p class="sm">Último resultado: '+(pe.ultimo.ok?'aprobado':'rechazado'+(pe.ultimo.motivo?' ('+esc(pe.ultimo.motivo)+')':''))+' · '+fdate(pe.ultimo.fecha)+'</p>';
+ box.innerHTML=(ME.perms.directo?'':'<p class="sub">Tus cambios se publican cuando el administrador los aprueba.</p>')+st+'<div id="ed"></div>';editor(l,false,$('#ed'),mio)}
+async function pend(){const sc=$('#sc'),[d,pe]=await Promise.all([api('/datos'),api('/pending')]);
+ sc.innerHTML=pe.pendientes.length?pe.pendientes.map((p,i)=>{const l=d.locales.find(x=>x.id==p.localId)||{},ds=dif(l,p.cambios);return '<div class="card" style="margin-bottom:12px"><b>'+esc(l.nombre||p.localId)+'</b> <span class="sm">· '+esc(p.email)+' · '+new Date(p.fecha).toLocaleString('es-AR')+'</span><div class="pre" style="margin:8px 0">'+(ds.length?ds.map(esc).join('\n'):'Sin diferencias')+'</div>'+(p.cambios.imagenData?'<img class="prev" src="'+p.cambios.imagenData+'" alt="Imagen propuesta">':'')+'<p class="row"><button class="btn" data-a="1" data-i="'+i+'">Aceptar y publicar</button><button class="btn no" data-a="0" data-i="'+i+'">Rechazar</button></p></div>'}).join(''):'<div class="vacio">No hay cambios pendientes.</div>';
+ sc.querySelectorAll('[data-i]').forEach(b=>b.onclick=async()=>{const a=b.dataset.a=='1',motivo=a?'':(prompt('Motivo del rechazo (opcional):')||'');b.disabled=true;try{await api('/decide',{pid:pe.pendientes[b.dataset.i].pid,aceptar:a,motivo});pend()}catch(e){alert(e.message);b.disabled=false}})}
+async function locs(){const sc=$('#sc'),full=ME.role=='admin'||ME.perms.directo;
+ sc.innerHTML=(full?'<p><button class="btn" id="nl">'+I('plus')+'Agregar local</button></p>':'')+'<div id="ll"><p class="sm">Cargando locales…</p></div><div id="ed"></div>';
+ const open=l=>{editor(l,full,$('#ed'),locs);$('#ed').scrollIntoView({behavior:'smooth'})};
+ if(full)$('#nl').onclick=()=>open(null);
+ try{const d=await api('/datos');CATS=d.categorias||CATS;
+  $('#ll').innerHTML=d.locales.length?d.locales.map((l,i)=>'<div class="card row" style="margin-bottom:8px"><b style="flex:1">'+esc(l.nombre)+' <span class="sm">'+esc(l.categoria)+(l.activo===false?' · oculto':'')+'</span></b><button class="btn sec" data-i="'+i+'">Editar</button></div>').join(''):'<div class="vacio">Todavía no hay locales. Tocá “Agregar local”.</div>';
+  $('#ll').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>open(d.locales[b.dataset.i]))}
+ catch(e){$('#ll').innerHTML='<p class="msg err">No se pudieron cargar los locales: '+esc(e.message)+'</p>'}}

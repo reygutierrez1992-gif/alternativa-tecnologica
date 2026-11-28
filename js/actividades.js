@@ -1,0 +1,24 @@
+/* ACTIVIDADES PÚBLICAS: Visitas y/o cursos (inscripción) y Préstamo de materiales (pedido). */
+let CUR=[],MAT=[];
+function renderCursos(){$('#cursl').innerHTML=CUR.length?'<div class="cards">'+CUR.map(c=>{const abierto=c.estado=='abierto'&&(c.restantes===null||c.restantes>0);
+ return '<article class="local"><div class="b"><div><span class="cat">'+I(c.tipo=='visita'?'pin':'cap')+(c.tipo=='visita'?'Visita':'Curso')+'</span><h3>'+esc(c.titulo)+'</h3></div>'+(c.descripcion?'<p style="margin:0" class="pre">'+esc(c.descripcion)+'</p>':'')
+ +'<div class="meta">'+[[c.fecha,'clock'],[c.lugar,'pin'],[c.precio,'tag']].filter(m=>m[0]).map(m=>'<span>'+I(m[1])+esc(m[0])+'</span>').join('')+'</div>'+(c.restantes!==null?'<div class="sm">Cupos disponibles: '+c.restantes+'</div>':'')
+ +(abierto?'<button class="btn" data-insc="'+esc(c.id)+'">Inscribirme</button>':'<span class="offer" style="background:#eceef5;color:#3d4660">Inscripción cerrada</span>')+'</div></article>'}).join('')+'</div>':'<div class="vacio">Por ahora no hay actividades publicadas.</div>';
+ document.querySelectorAll('[data-insc]').forEach(b=>b.onclick=()=>abrirInsc(b.dataset.insc))}
+function abrirInsc(id){const c=CUR.find(x=>x.id==id),f=$('#finsc');
+ f.innerHTML='<h2 class="t" style="font-size:1.3rem;margin:0 0 4px">'+esc(c.titulo)+'</h2><p class="sm">Completá tus datos para inscribirte.</p><div class="g">'+fld('Nombre completo','nombre','','required maxlength="80"')+fld('DNI (sin puntos)','dni','','required inputmode="numeric" pattern="\\d{7,8}" maxlength="8"')+fld('Legajo (5 números)','legajo','','required inputmode="numeric" pattern="\\d{5}" maxlength="5"')+'<label>Carrera<select name="carrera" required>'+carrOpts()+'</select></label>'+fld('Mail','mail','','required type="email"')+fld('Celular (solo números)','celular','','required inputmode="tel"')+'</div>'+acepto+'<p class="row"><button class="btn" value="x" id="bi">Inscribirme</button><button class="btn sec" value="cancel" formnovalidate>Cancelar</button></p><div class="msg" id="mi"></div>';
+ $('#dinsc').showModal();
+ $('#bi').onclick=async ev=>{if(!f.checkValidity())return;ev.preventDefault();const m=$('#mi');m.className='msg';m.textContent='Enviando…';
+  try{const d=Object.fromEntries(new FormData(f));d.acepto=f.acepto.checked;d.cursoId=id;await api('/cursos/inscribir',d,'');f.innerHTML='<h2 class="t" style="font-size:1.3rem;margin:0 0 8px">¡Listo, quedaste inscripto/a!</h2><p>Te vamos a contactar por mail o celular con los detalles.</p><p><button class="btn">Cerrar</button></p>';cargarCursos()}catch(e){msgE(m,e)}}}
+async function cargarCursos(){try{const r=await api('/cursos',null,'');CUR=r.items||[];$('#navCursos').hidden=!r.activo;renderCursos()}catch(e){}}
+
+async function cargarPrest(mostrar){try{const r=await api('/prestamos',null,'');MAT=r.items||[];$('#navPrest').hidden=!r.hay;if(mostrar!==false)renderPrest()}catch(e){}}
+function renderPrest(){const box=$('#prl');
+ if(!MAT.length){box.innerHTML='<div class="vacio">Por ahora no hay materiales disponibles para prestar. Volvé a consultar más tarde.</div>';return}
+ const ahora=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16);
+ box.innerHTML='<form class="card" id="fp" style="max-width:640px"><label>¿Qué material necesitás?<select name="materialId" required><option value="">Elegí un material</option>'+MAT.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.nombre)+(m.descripcion?' — '+esc(m.descripcion):'')+' ('+m.disponibles+' disponible'+(m.disponibles>1?'s':'')+')</option>').join('')+'</select></label>'
+ +'<div class="g" style="margin-top:14px">'+fld('Nombre completo','nombre','','required maxlength="80" autocomplete="name"')+'<label>Carrera<select name="carrera" required>'+carrOpts()+'</select></label>'+fld('Legajo (5 números)','legajo','','required inputmode="numeric" pattern="\\d{5}" maxlength="5"')+fld('Mail','mail','','required type="email" autocomplete="email"')+fld('Celular de contacto','celular','','required inputmode="tel" autocomplete="tel"')+'<label>Fecha y hora en que lo retirás<input type="datetime-local" name="retiro" min="'+ahora+'" required></label></div>'
+ +acepto+'<p><button class="btn">Pedir préstamo</button></p><div class="msg" id="pm"></div></form>';
+ $('#fp').onsubmit=async ev=>{ev.preventDefault();const m=$('#pm');m.className='msg';m.textContent='Enviando…';
+  try{const d=Object.fromEntries(new FormData(ev.target));d.acepto=ev.target.acepto.checked;const r=await api('/prestamos/pedir',d,'');
+   box.innerHTML='<div class="card" style="max-width:640px"><h2 style="margin-top:0">¡Pedido registrado!</h2><p>Quedó anotado el '+esc(r.fecha)+'. Te vamos a contactar por mail o celular para coordinar el retiro.</p><p><button class="btn sec" id="otro">Hacer otro pedido</button></p></div>';$('#otro').onclick=()=>cargarPrest();cargarPrest(false)}catch(e){msgE(m,e)}}}
