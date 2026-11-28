@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-11-05T00:52:37.450Z",
+ "actualizado": "2026-11-28T22:29:27.793Z",
  "categorias": [
   "Gastronomía",
   "Librería",
@@ -13,7 +13,7 @@
    "nombre": "Palito",
    "categoria": "Gastronomía",
    "descripcion": "Bar y restaurante frente a la facultad.",
-   "imagen": "images/palito-1793715847677.jpg",
+   "imagen": "images/palito-1795904966315.jpg",
    "menu": [
     {
      "n": "Ñoquis con salsa",
@@ -35,7 +35,8 @@
    "horario": "Lun a Vie 8 a 23 hs",
    "direccion": "",
    "telefono": "",
-   "activo": true
+   "activo": true,
+   "imagenAlt": ""
   },
   {
    "id": "gym-demo",
