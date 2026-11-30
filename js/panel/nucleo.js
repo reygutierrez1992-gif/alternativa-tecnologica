@@ -25,6 +25,27 @@ function csvParse(t){t=t.replace(/^\ufeff/,'');const l1=t.split(/\r?\n/)[0],d=l1
  return rows.map(r=>Object.fromEntries(h.map((k,i)=>[k,(r[i]||'').trim().replace(/^'(?=[=+\-@])/,'')])))}
 async function pedirArchivo(inp){const f=inp.files[0];inp.value='';if(!f)return null;const b=await f.arrayBuffer();let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(e){t=new TextDecoder('windows-1252').decode(b)}return csvParse(t)}
 
+/* Confirmación en vivo cuando GitHub Pages publica data/*.json */
+let pubT=null;
+function limpiarPub(){if(pubT){clearInterval(pubT);pubT=null}const b=$('#pstat');if(b)b.innerHTML=''}
+function pubBanner(cls,txt,acc){const b=$('#pstat');if(!b)return;
+ b.innerHTML='<div class="pub-bar'+(cls?' '+cls:'')+'" role="status" aria-live="polite"><span>'+esc(txt)+'</span><span class="row">'+(acc||'')+'<button type="button" class="dlg-x" id="pubX" aria-label="Cerrar aviso" style="width:30px;height:30px;font-size:1.1rem">&times;</button></span></div>';
+ const x=$('#pubX');if(x)x.onclick=limpiarPub}
+function esperarPub(archivo,ts,sec,etq){
+ limpiarPub();const ini=Date.now();
+ const aplicarLive=d=>{if(!d)return;
+  if(archivo=='data/locales.json'){LOC=(d.locales||[]).filter(l=>l.activo!==false);CATS=[...new Set([...(d.categorias||[]),...LOC.map(l=>l.categoria).filter(Boolean)])];renderClub()}
+  else if(archivo=='data/noticias.json'){NOT=(d.noticias||[]).filter(x=>x.activo!==false);renderNot()}};
+ const listo=()=>{limpiarPub();pubBanner('ok','¡Listo! Los cambios ya están visibles en la página pública.','<button type="button" class="btn" id="pubVer">Ver en '+esc(etq)+'</button>');
+  const v=$('#pubVer');if(v)v.onclick=()=>{limpiarPub();show(sec,1)}};
+ const revisar=async()=>{const seg=Math.round((Date.now()-ini)/1000);
+  try{const r=await fetch(archivo,{cache:'no-cache'});if(r.ok){const d=await r.json();if(d&&d.actualizado&&d.actualizado>=ts){aplicarLive(d);return listo()}}}catch(e){}
+  if(seg>=180){limpiarPub();pubBanner('warn','Los cambios se guardaron, pero GitHub Pages está demorando más de lo habitual.','<button type="button" class="btn sec" id="pubRe">Comprobar ahora</button>');
+   const br=$('#pubRe');if(br)br.onclick=()=>esperarPub(archivo,ts,sec,etq);return}
+  pubBanner('','Cambios guardados. Esperando que la página pública se actualice… ('+seg+' s)')};
+ pubBanner('','Cambios guardados. Esperando que la página pública se actualice…');
+ pubT=setInterval(revisar,5000);setTimeout(revisar,2500)}
+
 /* Ingreso y estructura de pestañas (se entra solo con la dirección ...#acceso) */
 const loginForm=e=>'<h1>Ingresar</h1><p class="sub">Acceso solo para usuarios autorizados.</p><form class="card" id="lg" style="max-width:420px"><label>Correo electrónico<input name="email" type="email" required autocomplete="username"></label><br><label>Contraseña<span class="pw-wrap"><input name="password" id="lgp" type="password" required autocomplete="current-password"><button type="button" class="pw-eye" id="lgEye" aria-label="Mostrar contraseña" aria-pressed="false">Ver</button></span></label><p class="row" style="margin-top:16px"><button class="btn" id="lgb">Ingresar</button><a href="./" id="lgBack" class="sm">Volver al sitio</a></p><p class="sm" style="margin:12px 0 0">¿Olvidaste tu clave? Pedí el restablecimiento al administrador del centro.</p><div class="msg err" id="lgm" role="alert" aria-live="polite">'+esc(e||'')+'</div></form>';
 async function panel(){const p=$('#panel');
@@ -37,8 +58,8 @@ async function panel(){const p=$('#panel');
  try{ME=await api('/me')}catch(e){return lg(e.message)}
  localStorage.setItem('noTrack','1');
  navPanel();
- p.innerHTML='<div class="row"><h1 style="flex:1">'+esc(TIPO[ME.tipo]||'Panel')+'</h1><span class="sm">'+esc(ME.email)+'</span><button class="btn sec" id="out">Salir</button></div><div id="pc"><p class="sm">Cargando panel…</p></div>';
- $('#out').onclick=()=>{TK='';ME=null;sessionStorage.removeItem('tk');navPanel();irInicio()};
+ p.innerHTML='<div class="row"><h1 style="flex:1">'+esc(TIPO[ME.tipo]||'Panel')+'</h1><span class="sm">'+esc(ME.email)+'</span><button class="btn sec" id="out">Salir</button></div><div id="pstat"></div><div id="pc"><p class="sm">Cargando panel…</p></div>';
+ $('#out').onclick=()=>{limpiarPub();TK='';ME=null;sessionStorage.removeItem('tk');navPanel();irInicio()};
  try{await cargarPanelMods()}catch(e){$('#pc').innerHTML='<p class="msg err">'+esc(e.message)+'</p>';return}
  adminUI()}
 /* Para sumar una pestaña nueva: crear su función en un archivo de js/panel/ y agregarla en T (con su permiso) y en F. */
