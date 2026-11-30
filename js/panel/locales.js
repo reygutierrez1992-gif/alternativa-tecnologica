@@ -13,6 +13,7 @@ function editor(l,adm,box,done){l=l||{id:'',nombre:'',categoria:'',descripcion:'
 async function mio(){const box=$('#sc'),[d,pe]=await Promise.all([api('/datos'),api('/pending')]),l=d.locales.find(x=>x.id==ME.local);CATS=d.categorias||CATS;
  if(!l){box.innerHTML='<p class="msg err">Tu usuario no tiene un local asignado. Avisale al administrador.</p>';return}
  let st=pe.pendientes.length?'<p class="msg">Tenés cambios enviados esperando aprobación.</p>':'';
+ if(l.vigenteHasta&&l.vigenteHasta<hoy)st+='<p class="msg err">Tu promoción venció el '+fdate(l.vigenteHasta)+'. Actualizá la fecha o los datos para volver a mostrarla vigente.</p>';
  if(pe.ultimo)st+='<p class="sm">Último resultado: '+(pe.ultimo.ok?'aprobado':'rechazado'+(pe.ultimo.motivo?' ('+esc(pe.ultimo.motivo)+')':''))+' · '+fdate(pe.ultimo.fecha)+'</p>';
  box.innerHTML=(ME.perms.directo?'':'<p class="sub">Tus cambios se publican cuando el administrador los aprueba.</p>')+st+'<div id="ed"></div>';editor(l,false,$('#ed'),mio)}
 async function pend(){const sc=$('#sc'),[d,pe]=await Promise.all([api('/datos'),api('/pending')]);
@@ -23,6 +24,6 @@ async function locs(){const sc=$('#sc'),full=ME.role=='admin'||ME.perms.directo;
  const open=l=>{editor(l,full,$('#ed'),locs);$('#ed').scrollIntoView({behavior:'smooth'})};
  if(full)$('#nl').onclick=()=>open(null);
  try{const d=await api('/datos');CATS=d.categorias||CATS;
-  $('#ll').innerHTML=d.locales.length?d.locales.map((l,i)=>'<div class="card row" style="margin-bottom:8px"><b style="flex:1">'+esc(l.nombre)+' <span class="sm">'+esc(l.categoria)+(l.activo===false?' · oculto':'')+'</span></b><button class="btn sec" data-i="'+i+'">Editar</button></div>').join(''):'<div class="vacio">Todavía no hay locales. Tocá “Agregar local”.</div>';
+  $('#ll').innerHTML=d.locales.length?d.locales.map((l,i)=>{const venc=l.vigenteHasta&&l.vigenteHasta<hoy,vHoy=l.vigenteHasta&&l.vigenteHasta==hoy;return '<div class="card row" style="margin-bottom:8px"><b style="flex:1">'+esc(l.nombre)+' <span class="sm">'+esc(l.categoria)+(l.activo===false?' · oculto':'')+(venc?' · <span class="err">promoción vencida ('+fdate(l.vigenteHasta)+')</span>':vHoy?' · vence hoy':'')+'</span></b><button class="btn sec" data-i="'+i+'">Editar</button></div>'}).join(''):'<div class="vacio">Todavía no hay locales. Tocá “Agregar local”.</div>';
   $('#ll').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>open(d.locales[b.dataset.i]))}
  catch(e){$('#ll').innerHTML='<p class="msg err">No se pudieron cargar los locales: '+esc(e.message)+'</p>'}}
