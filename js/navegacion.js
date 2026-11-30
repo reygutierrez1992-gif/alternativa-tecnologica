@@ -17,7 +17,7 @@ const PANEL_BASE=['nucleo'];
 const PANEL_MODS=['locales','noticias','usuarios','socios','cursos','prestamos','estadisticas','varios'];
 const PANEL_JS=[...PANEL_BASE,...PANEL_MODS];
 let panelBaseListo=null,panelModsListo=null;
-function cargarScripts(lista){return lista.reduce((p,f)=>p.then(()=>new Promise((ok,ko)=>{const s=document.createElement('script');s.src='js/panel/'+f+'.js';s.onload=ok;s.onerror=()=>ko(new Error('No se pudo cargar js/panel/'+f+'.js'));document.head.appendChild(s)})),Promise.resolve())}
+function cargarScripts(lista){return lista.reduce((p,f)=>p.then(()=>new Promise((ok,ko)=>{const s=document.createElement('script');s.src='js/panel/'+f+'.js?v='+APP_V;s.onload=ok;s.onerror=()=>ko(new Error('No se pudo cargar js/panel/'+f+'.js'));document.head.appendChild(s)})),Promise.resolve())}
 function cargarPanelBase(){return panelBaseListo||(panelBaseListo=cargarScripts(PANEL_BASE))}
 function cargarPanelMods(){return panelModsListo||(panelModsListo=cargarScripts(PANEL_MODS).catch(e=>{panelModsListo=null;throw e}))}
 function cargarPanelJS(){return cargarPanelBase().then(cargarPanelMods)}

@@ -25,5 +25,5 @@ $('#q').oninput=renderClub;
 function renderNot(){
  $('#ns').innerHTML=NOT.length?NOT.map(n=>'<article class="nitem'+(n.imagen?'':' noimg')+'">'+(n.imagen?'<div class="im">'+img(n.imagen,n.imagenAlt||'Imagen de la noticia: '+n.titulo)+'</div>':'')+'<div><time>'+fdate(n.fecha)+'</time>'+(n.importante?'<span class="flag">Importante</span>':'')+'<h3 style="margin:6px 0 8px">'+esc(n.titulo)+'</h3><div class="pre">'+esc(n.contenido||n.texto)+'</div></div></article>').join(''):'<div class="vacio">Todavía no hay noticias. Pronto vas a encontrar novedades del centro de estudiantes.</div>'}
 
-const get=u=>fetch(u+'?'+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null);
+const get=u=>fetch(u,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
 Promise.all([get('data/locales.json'),get('data/noticias.json')]).then(([d,n])=>{LOC=((d&&d.locales)||[]).filter(l=>l.activo!==false);CATS=[...new Set([...((d&&d.categorias)||[]),...LOC.map(l=>l.categoria).filter(Boolean)])];NOT=((n&&n.noticias)||[]).filter(x=>x.activo!==false);renderClub();renderNot()});
