@@ -1,7 +1,7 @@
 /* UTILIDADES compartidas (público y panel) */
 const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const I=(n,c)=>'<svg class="ic'+(c?' '+c:'')+'" aria-hidden="true"><use href="#i-'+n+'"/></svg>';
-const money=n=>'$'+Number(n).toLocaleString('es-AR'),hoy=new Date().toISOString().slice(0,10),fdate=d=>String(d||'').slice(0,10).split('-').reverse().join('/');
+const money=n=>'$'+Number(n).toLocaleString('es-AR'),hoy=new Date(Date.now()-3*3600e3).toISOString().slice(0,10),fdate=d=>String(d||'').slice(0,10).split('-').reverse().join('/');
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const img=(u,a)=>u?'<img src="'+esc(u)+'" alt="'+esc(a)+'" loading="lazy" decoding="async">':'<div class="ph">Imagen próximamente</div>';
 const fld=(lb,n,v,x)=>'<label>'+lb+'<input name="'+n+'" value="'+esc(v)+'" '+(x||'')+'></label>';

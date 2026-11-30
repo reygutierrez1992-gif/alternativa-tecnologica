@@ -4,18 +4,21 @@ const IC={'Gastronomía':'utensils','Librería':'book','Tecnología':'cpu','Salu
 $('#bBtn').innerHTML=CFG.FORM_URL?'<a class="btn" href="'+esc(CFG.FORM_URL)+'" target="_blank" rel="noopener" data-clic="inscribirme">Inscribirme ahora'+I('arrow')+'</a>':'<span class="sm">El formulario se habilita próximamente.</span>';
 if(CFG.FORM_URL)$('#hForm').href=CFG.FORM_URL;else $('#hForm').hidden=true;$('#hClub').onclick=()=>show('club',1);
 
-function card(l){const vig=!l.vigenteHasta||l.vigenteHasta>=hoy;
- const it=(l.menu||[]).map(x=>{const f=Math.round(x.d?x.p*(1-x.d/100):x.p);return '<li'+(x.a?'':' class="out"')+'><span>'+esc(x.n)+(x.a?'':' (agotado)')+'</span><span>'+(x.p?(x.d?'<s>'+money(x.p)+'</s><b>'+money(f)+'</b><span class="tag">-'+x.d+'%</span>':'<b>'+money(x.p)+'</b>'):'')+'</span></li>'}).join('');
+function card(l){const vig=!l.vigenteHasta||l.vigenteHasta>=hoy,venc=Boolean(l.vigenteHasta&&!vig),hayPromo=Boolean(l.descuento||(l.menu||[]).some(x=>x.d));
+ const it=(l.menu||[]).map(x=>{const d=vig?x.d:0,f=Math.round(d?x.p*(1-d/100):x.p);return '<li'+(x.a?'':' class="out"')+'><span>'+esc(x.n)+(x.a?'':' (agotado)')+'</span><span>'+(x.p?(d?'<s>'+money(x.p)+'</s><b>'+money(f)+'</b><span class="tag">-'+d+'%</span>':'<b>'+money(x.p)+'</b>'):'')+'</span></li>'}).join('');
  const meta=[[l.horario,'clock'],[l.direccion,'pin'],[l.telefono,'phone']].filter(m=>m[0]).map(m=>'<span>'+I(m[1])+esc(m[0])+'</span>').join('');
+ const valTxt=l.vigenteHasta?(l.vigenteHasta==hoy?'Válido solo hasta hoy ('+fdate(l.vigenteHasta)+')':'Válido hasta '+fdate(l.vigenteHasta)):'';
+ const promoHtml=vig?(l.descuento?'<div class="offer">'+I('tag')+esc(l.descuento)+'</div>':''):(hayPromo?'<div class="offer exp">'+I('clock')+'Promoción vencida · finalizó el '+fdate(l.vigenteHasta)+'</div>':'');
+ const condHtml=vig&&l.descuento&&(l.condiciones||valTxt)?'<div class="sm">'+[l.condiciones,valTxt].filter(Boolean).map(esc).join(' · ')+'</div>':(venc&&hayPromo?'<div class="sm">Esta promoción ya no está vigente. Consultá en el local por beneficios actuales.</div>':'');
  return '<article class="local"><div class="im">'+img(l.imagen,l.imagenAlt||'Foto de '+l.nombre)+'</div><div class="b"><div><h3>'+esc(l.nombre)+'</h3><span class="cat">'+cico(l.categoria)+esc(l.categoria)+'</span></div>'
-  +(l.descuento&&vig?'<div class="offer">'+I('tag')+esc(l.descuento)+'</div>':'')+(l.descripcion?'<p style="margin:0">'+esc(l.descripcion)+'</p>':'')
-  +(l.descuento&&vig&&(l.condiciones||l.vigenteHasta)?'<div class="sm">'+[l.condiciones,l.vigenteHasta?'Válido hasta '+fdate(l.vigenteHasta):''].filter(Boolean).map(esc).join(' · ')+'</div>':'')
+  +promoHtml+(l.descripcion?'<p style="margin:0">'+esc(l.descripcion)+'</p>':'')
+  +condHtml
   +(it?'<ul class="menu">'+it+'</ul>':'')+(l.novedades?'<div class="pre sm" style="color:var(--ink)">'+esc(l.novedades)+'</div>':'')+(meta?'<div class="meta">'+meta+'</div>':'')+'</div></article>'}
 
 function renderClub(){const q=norm($('#q').value);
  $('#chips').innerHTML=['Todas',...CATS].map(c=>'<button class="chip'+((c=='Todas'?'':c)==cat?' on':'')+'" data-c="'+esc(c=='Todas'?'':c)+'">'+(c=='Todas'?I('grid'):cico(c))+esc(c)+'</button>').join('');
  $('#chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{cat=b.dataset.c;renderClub()});
- const hay=l=>norm([l.nombre,l.categoria,l.descripcion,l.descuento,(l.menu||[]).map(x=>x.n).join(' ')].join(' ')).includes(q);
+ const hay=l=>{const vig=!l.vigenteHasta||l.vigenteHasta>=hoy;return norm([l.nombre,l.categoria,l.descripcion,vig?l.descuento:'',(l.menu||[]).map(x=>x.n).join(' ')].join(' ')).includes(q)};
  let h='',total=0;(cat?[cat]:CATS).forEach(c=>{const ls=LOC.filter(l=>l.categoria==c&&hay(l));total+=ls.length;
   if(ls.length)h+='<h2>'+cico(c)+esc(c)+'</h2><div class="cards">'+ls.map(card).join('')+'</div>';else if(!q)h+='<h2>'+cico(c)+esc(c)+'</h2><div class="vacio">Próximamente: locales de esta categoría.</div>'});
  $('#cl').classList.toggle('enter',!clListo);clListo=true;

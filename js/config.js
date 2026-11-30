@@ -6,4 +6,4 @@ const CFG = {
 };
 const CARR = ['Ingeniería Mecánica', 'Ingeniería Eléctrica', 'Ingeniería Electrónica', 'Ingeniería Civil', 'Ingeniería en Sistemas de Información'];
 const TYC_VERSION = '2026-11-15';
-const APP_V = '20261130';
+const APP_V = '20261130b';
