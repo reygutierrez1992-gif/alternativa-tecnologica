@@ -26,14 +26,20 @@ function csvParse(t){t=t.replace(/^\ufeff/,'');const l1=t.split(/\r?\n/)[0],d=l1
 async function pedirArchivo(inp){const f=inp.files[0];inp.value='';if(!f)return null;const b=await f.arrayBuffer();let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(e){t=new TextDecoder('windows-1252').decode(b)}return csvParse(t)}
 
 /* Ingreso y estructura de pestañas (se entra solo con la dirección ...#acceso) */
-const loginForm=e=>'<h1>Ingresar</h1><p class="sub">Acceso solo para usuarios autorizados.</p><form class="card" id="lg" style="max-width:420px"><label>Mail<input name="email" type="email" required autocomplete="username"></label><br><label>Contraseña<input name="password" type="password" required autocomplete="current-password"></label><p><button class="btn">Ingresar</button></p><div class="msg err" id="lgm">'+esc(e||'')+'</div></form>';
+const loginForm=e=>'<h1>Ingresar</h1><p class="sub">Acceso solo para usuarios autorizados.</p><form class="card" id="lg" style="max-width:420px"><label>Correo electrónico<input name="email" type="email" required autocomplete="username"></label><br><label>Contraseña<span class="pw-wrap"><input name="password" id="lgp" type="password" required autocomplete="current-password"><button type="button" class="pw-eye" id="lgEye" aria-label="Mostrar contraseña" aria-pressed="false">Ver</button></span></label><p class="row" style="margin-top:16px"><button class="btn" id="lgb">Ingresar</button><a href="./" id="lgBack" class="sm">Volver al sitio</a></p><p class="sm" style="margin:12px 0 0">¿Olvidaste tu clave? Pedí el restablecimiento al administrador del centro.</p><div class="msg err" id="lgm" role="alert" aria-live="polite">'+esc(e||'')+'</div></form>';
 async function panel(){const p=$('#panel');
- const lg=e=>{navPanel();p.innerHTML=loginForm(e);$('#lg').onsubmit=async ev=>{ev.preventDefault();$('#lgm').textContent='Ingresando…';try{const j=await api('/login',Object.fromEntries(new FormData(ev.target)));TK=j.token;sessionStorage.setItem('tk',TK);localStorage.setItem('noTrack','1');panel()}catch(er){$('#lgm').textContent=er.message}}};
+ const lg=e=>{navPanel();p.innerHTML=loginForm(e);
+  const eye=$('#lgEye'),pw=$('#lgp'),bk=$('#lgBack');
+  if(eye&&pw)eye.onclick=()=>{const v=pw.type=='password';pw.type=v?'text':'password';eye.textContent=v?'Ocultar':'Ver';eye.setAttribute('aria-pressed',String(v));eye.setAttribute('aria-label',v?'Ocultar contraseña':'Mostrar contraseña')};
+  if(bk)bk.onclick=ev=>{ev.preventDefault();irInicio()};
+  $('#lg').onsubmit=async ev=>{ev.preventDefault();const b=$('#lgb'),m=$('#lgm');b.disabled=true;m.className='msg';m.textContent='Ingresando…';try{const j=await api('/login',Object.fromEntries(new FormData(ev.target)));TK=j.token;sessionStorage.setItem('tk',TK);localStorage.setItem('noTrack','1');panel()}catch(er){m.className='msg err';m.textContent=er.message;b.disabled=false}}};
  if(!TK)return lg();
  try{ME=await api('/me')}catch(e){return lg(e.message)}
+ localStorage.setItem('noTrack','1');
  navPanel();
- p.innerHTML='<div class="row"><h1 style="flex:1">'+esc(TIPO[ME.tipo]||'Panel')+'</h1><span class="sm">'+esc(ME.email)+'</span><button class="btn sec" id="out">Salir</button></div><div id="pc"></div>';
+ p.innerHTML='<div class="row"><h1 style="flex:1">'+esc(TIPO[ME.tipo]||'Panel')+'</h1><span class="sm">'+esc(ME.email)+'</span><button class="btn sec" id="out">Salir</button></div><div id="pc"><p class="sm">Cargando panel…</p></div>';
  $('#out').onclick=()=>{TK='';ME=null;sessionStorage.removeItem('tk');navPanel();irInicio()};
+ try{await cargarPanelMods()}catch(e){$('#pc').innerHTML='<p class="msg err">'+esc(e.message)+'</p>';return}
  adminUI()}
 /* Para sumar una pestaña nueva: crear su función en un archivo de js/panel/ y agregarla en T (con su permiso) y en F. */
 function adminUI(){const P=ME.perms,adm=ME.role=='admin';
