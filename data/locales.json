@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-11-30T04:56:28.424Z",
+ "actualizado": "2026-11-30T05:42:13.722Z",
  "categorias": [
   "Gastronomía",
   "Librería",
@@ -16,39 +16,9 @@
    "imagen": "images/palito-1795904966315.jpg",
    "menu": [
     {
-     "n": "Ñoquis con salsa",
-     "p": 4500,
-     "d": 10,
-     "a": true
-    },
-    {
-     "n": "Milanesa con papas",
-     "p": 10000,
-     "d": 50,
-     "a": true
-    },
-    {
      "n": "1",
      "p": 1,
      "d": 1,
-     "a": true
-    },
-    {
-     "n": "1",
-     "p": 345,
-     "d": 55,
-     "a": true
-    },
-    {
-     "n": "23",
-     "p": 435,
-     "d": 6,
-     "a": true
-    },
-    {
-     "n": "345",
-     "p": 345,
-     "d": 10,
      "a": true
     }
    ],
